@@ -1,0 +1,58 @@
+name: Publicar observatorio
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,37 * * * *'
+concurrency:
+  group: bicho25-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Validar base e código
+        run: |
+          python -m py_compile server.py
+          python -c "import json; from pathlib import Path; d=json.loads(Path('docs/data/base.json').read_text()); assert len(d['rows']) == 596; assert len({(r[0],r[2],r[3]) for r in d['rows']}) == 596"
+          python -c "from pathlib import Path; s=Path('docs/index.html').read_text(); Path('/tmp/bicho25.js').write_text(s.split('<script>')[1].split('</script>')[0])"
+          node --check /tmp/bicho25.js
+      - name: Sincronizar registros publicados
+        env:
+          DATA_DIR: ${{ github.workspace }}/docs/data
+          RIO_AUTORIZADO: ${{ vars.RIO_AUTORIZADO }}
+        run: python server.py
+      - name: Preservar historico
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/data/results.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Atualizar arquivo de resultados'
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
