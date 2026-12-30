@@ -222,9 +222,11 @@ function renderV3(){
  const originAnimal=Number($("v3OriginAnimal").value);
  const scope=rows.filter(r=>(!start||r[0]>=start)&&(!end||r[0]<=end)&&/^\d{1,5}$/.test(String(r[4])));
  const group=r=>Math.ceil((Number(String(r[4]).slice(-2))||100)/4)-1;
- const byPrize=Array.from({length:5},()=>Array(25).fill(0)), totals=Array(5).fill(0);
- for(const r of scope){if(r[2]===mode&&Number.isInteger(r[3])&&r[3]>=1&&r[3]<=5){byPrize[r[3]-1][group(r)]++;totals[r[3]-1]++;}}
- out.innerHTML+='<h3>Histórico do 1º ao 5º prêmio</h3>'+table(["Grupo",...totals.map((n,i)=>(i+1)+"º prêmio (N="+n+")")],Array.from({length:25},(_,i)=>tr([animal(i),...byPrize.map((c,j)=>totals[j]?c[i]+"/"+totals[j]+" · "+pct(c[i]/totals[j],1):"—")])))+'<p class="note">Cada coluna usa apenas os resultados disponíveis naquela posição. A ordem é numérica, não uma seleção para apostas.</p>';
+ const draws=new Map();
+ for(const r of scope){if(r[2]!==mode||!Number.isInteger(r[3])||r[3]<1||r[3]>5)continue;if(!draws.has(r[0]))draws.set(r[0],new Map());draws.get(r[0]).set(r[3],group(r));}
+ const complete=[...draws.values()].filter(d=>d.size===5), appearances=Array(25).fill(0);
+ for(const d of complete){for(const i of new Set(d.values()))appearances[i]++;}
+ out.innerHTML+='<h3>Histórico conjunto do 1º ao 5º prêmio</h3><p>Extrações completas: '+complete.length+' · Extrações incompletas excluídas: '+(draws.size-complete.length)+'.</p>'+table(["Grupo","Extrações com presença","Frequência histórica"],appearances.map((k,i)=>tr([animal(i),k+"/"+complete.length,complete.length?pct(k/complete.length,1):"—"])))+'<p class="note">Cada extração completa contribui uma única vez por grupo, mesmo que apareça em mais de uma posição. Frequências descritivas, não probabilidades da próxima extração. Ordem numérica. Dias inteiramente ausentes não são detectados.</p>';
  if(prev){
  const perPrize=Array.from({length:5},()=>Array(25).fill(0)), denominators=Array(5).fill(0);
  for(let p=1;p<=5;p++){const sourceDays=new Set(scope.filter(r=>r[2]===prev&&r[3]===p&&group(r)===originAnimal).map(r=>r[0]));for(const r of scope){if(r[2]===mode&&r[3]===p&&sourceDays.has(r[0])){perPrize[p-1][group(r)]++;denominators[p-1]++;}}}
