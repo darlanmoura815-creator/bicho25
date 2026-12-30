@@ -226,6 +226,13 @@ function renderV3(){
  for(const r of scope){if(r[2]!==mode||!Number.isInteger(r[3])||r[3]<1||r[3]>5)continue;if(!draws.has(r[0]))draws.set(r[0],new Map());draws.get(r[0]).set(r[3],group(r));}
  const complete=[...draws.values()].filter(d=>d.size===5), appearances=Array(25).fill(0);
  for(const d of complete){for(const i of new Set(d.values()))appearances[i]++;}
+ const choose=(n,k)=>{if(k<0||k>n)return 0;let v=1;for(let i=1;i<=k;i++)v=v*(n-i+1)/i;return v;};
+ const reference=1-Math.pow(20/25,5),comb=choose(25,5);
+ let expectedHits=0;const distinctCounts=Array(6).fill(0);
+ for(const d of complete){const u=new Set(d.values()).size;distinctCounts[u]++;expectedHits+=1-choose(25-u,5)/comb;}
+ const retrospective=complete.length?expectedHits/complete.length:null;
+ out.innerHTML+='<h3>Indicador retrospectivo: pelo menos um acerto</h3><p class="note">Cinco grupos distintos escolhidos uniformemente, sem recomendações individuais. Uma extração conta uma vez se houver pelo menos uma coincidência entre o conjunto e qualquer um dos cinco prêmios. A avaliação usa todas as combinações de cinco grupos de forma simétrica, não seleciona uma estratégia de apostas.</p>'+table(["Indicador","Valor"],[tr(["Extrações completas",complete.length]),tr(["Referência teórica (resultados uniformes e independentes)",pct(reference,2)]),tr(["Cobertura média retrospectiva dos conjuntos uniformes",retrospective==null?"—":pct(retrospective,2)]),tr(["Sem coincidência — média retrospectiva",retrospective==null?"—":pct(1-retrospective,2)]),tr(["Extrações com grupos repetidos",complete.length-distinctCounts[5]])])+'<p class="note">A cobertura retrospectiva é uma média combinatória exata, não uma taxa de acertos de palpites realizados. As repetições são consideradas. Não demonstra vantagem futura nem lucro.</p>';
+
  out.innerHTML+='<h3>Histórico conjunto do 1º ao 5º prêmio</h3><p>Extrações completas: '+complete.length+' · Extrações incompletas excluídas: '+(draws.size-complete.length)+'.</p>'+table(["Grupo","Extrações com presença","Frequência histórica"],appearances.map((k,i)=>tr([animal(i),k+"/"+complete.length,complete.length?pct(k/complete.length,1):"—"])))+'<p class="note">Cada extração completa contribui uma única vez por grupo, mesmo que apareça em mais de uma posição. Frequências descritivas, não probabilidades da próxima extração. Ordem numérica. Dias inteiramente ausentes não são detectados.</p>';
  if(prev){
  const perPrize=Array.from({length:5},()=>Array(25).fill(0)), denominators=Array(5).fill(0);
